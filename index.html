@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dewdrop Platform - Stage 8: Operating Model Setup</title>
+    <!-- Tailwind CSS for clean enterprise styling -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .node-line { position: relative; }
+        .node-line::before {
+            content: '';
+            position: absolute;
+            top: -16px;
+            left: 50%;
+            width: 2px;
+            height: 16px;
+            background-color: #cbd5e1;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- TOP HEADER & GLOBAL CONTROL BAR -->
+    <header class="bg-white border-b border-slate-200 shadow-xs sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-lg font-bold tracking-wider text-xl shadow-sm">💧</div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900">Dewdrop <span class="text-slate-400 font-normal">| Advisory</span></h1>
+                    <p class="text-xs text-slate-500 font-medium">Stage 8: Operating Model Setup</p>
+                </div>
+            </div>
+
+            <!-- GLOBAL CONFIGURATION & ROLE SWITCHER -->
+            <div class="flex items-center space-x-6">
+                <!-- Engagement Model Toggle -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
+                    <button id="btn-bot" onclick="setEngagementType('managed_bot')" class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-white text-indigo-700 shadow-xs">
+                        Managed BOT
+                    </button>
+                    <button id="btn-entity" onclick="setEngagementType('entity_led')" class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all text-slate-600 hover:text-slate-900">
+                        Entity-led
+                    </button>
+                </div>
+
+                <!-- Stage Status Badge -->
+                <div class="flex items-center space-x-2 border-l border-slate-200 pl-6">
+                    <span class="text-xs font-medium text-slate-500">Status:</span>
+                    <span id="global-status-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                        <span class="h-1.5 width-1.5 rounded-full bg-amber-400 mr-1.5"></span>In Progress
+                    </span>
+                </div>
+
+                <!-- Role Switcher Dropdown -->
+                <div class="flex items-center space-x-2 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg">
+                    <i class="fa-solid fa-user-shield text-indigo-600 text-sm"></i>
+                    <label for="role-select" class="text-xs font-bold text-indigo-900 uppercase tracking-wider">Simulate Role:</label>
+                    <select id="role-select" onchange="switchRole(this.value)" class="bg-transparent text-sm font-semibold text-indigo-700 focus:outline-hidden cursor-pointer">
+                        <option value="consultant">6S Consultant (Edit Mode)</option>
+                        <option value="ceo">Client CEO (Approval Mode)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN APP WRAPPER -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex-1 py-8 w-full flex flex-col md:flex-row gap-8">
+        
+        <!-- SIDE NAVIGATION CHANNELS -->
+        <aside class="w-full md:w-64 shrink-0">
+            <nav class="space-y-1 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+                <p class="text-[10px] font-bold text-slate-400 tracking-wider uppercase px-3 mb-2">Setup Blueprint Tabs</p>
+                
+                <button onclick="showTab('teams-roles')" id="nav-teams-roles" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg bg-indigo-50 text-indigo-700 transition-colors">
+                    <div class="flex items-center space-x-3">
+                        <i class="fa-solid fa-users text-base"></i>
+                        <span>Teams & Roles</span>
+                    </div>
+                    <i id="chk-teams-roles" class="fa-solid fa-circle-check text-slate-300"></i>
+                </button>
+
+                <button onclick="showTab('model-chart')" id="nav-model-chart" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+                    <div class="flex items-center space-x-3">
+                        <i class="fa-solid fa-sitemap text-base"></i>
+                        <span>Operating Model Chart</span>
+                    </div>
+                    <i id="chk-model-chart" class="fa-solid fa-circle-check text-slate-300"></i>
+                </button>
+
+                <button onclick="showTab('governance-comms')" id="nav-governance-comms" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+                    <div class="flex items-center space-x-3">
+                        <i class="fa-solid fa-comments-toggle text-base"></i>
+                        <span>Governance & Comms</span>
+                    </div>
+                    <i id="chk-governance-comms" class="fa-solid fa-circle-check text-slate-300"></i>
+                </button>
+
+                <div class="pt-4 mt-4 border-t border-slate-100">
+                    <button onclick="showTab('blueprint-signoff')" id="nav-blueprint-signoff" class="tab-btn w-full flex items-center space-x-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+                        <i class="fa-solid fa-file-signature text-base text-emerald-600"></i>
+                        <span class="text-emerald-700">Blueprint & Sign-Off</span>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- ROLE BANNER WARNING -->
+            <div id="role-alert-banner" class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-start space-x-2.5">
+                <i class="fa-solid fa-circle-info text-blue-600 mt-0.5 text-sm"></i>
+                <p class="text-xs text-blue-800 leading-relaxed">
+                    You are in <strong>Consultant View</strong>. You can modify configurations, change templates, and configure matrices.
+                </p>
+            </div>
+        </aside>
+
+        <!-- CORE INTERACTIVE WORKSPACE PANELS -->
+        <section class="flex-1 bg-white rounded-xl border border-slate-200 p-6 shadow-xs relative">
+            
+            <!-- SCREEN 1: TEAMS & ROLES TAB -->
+            <div id="tab-teams-roles" class="tab-content active space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Define GCC Teams & Roles</h2>
+                        <p class="text-sm text-slate-500">Populate the baseline functions and outputs for the India capability center footprint.</p>
+                    </div>
+                    <button onclick="openAddTeamModal()" class="consultant-action mt-3 sm:mt-0 inline-flex items-center px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs transition-colors">
+                        <i class="fa-solid fa-plus mr-2 text-xs"></i>Add Custom Team
+                    </button>
+                </div>
+
+                <!-- Teams Card Container Grid -->
+                <div id="teams-grid" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                    <!-- Javascript populates cards here dynamically -->
+                </div>
+            </div>
+
+            <!-- SCREEN 2: OPERATING MODEL CHART BUILDER -->
+            <div id="tab-model-chart" class="tab-content space-y-6">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">India GCC Operating Model Chart</h2>
+                        <p class="text-sm text-slate-500">Establish structural reporting mechanisms (Type A vs Type B) for lines of delivery inside India.</p>
+                    </div>
+                    <button onclick="alert('Exporting chart visualizer snapshot as PDF to Document Vault under Stage 8...')" class="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg shadow-xs transition-colors">
+                        <i class="fa-solid fa-file-pdf mr-2 text-red-500"></i>Export as Chart PDF
+                    </button>
+                </div>
+
+                <!-- TREE CANVAS CANVAS VIEW CONTAINER -->
+                <div class="bg-slate-900 rounded-xl p-8 border border-slate-800 shadow-inner flex flex-col items-center overflow-x-auto min-h-[340px]">
+                    <!-- Root Node Node -->
+                    <div class="bg-indigo-600 text-white px-6 py-3 rounded-lg font-bold shadow-md text-center border-2 border-indigo-400 z-10 w-64">
+                        <p class="text-[10px] tracking-widest text-indigo-200 uppercase font-semibold">Top Entity Node</p>
+                        <h3 id="chart-root-title">India GCC Hub (Managed BOT)</h3>
+                    </div>
+                    
+                    <!-- Branch Line Connector Split -->
+                    <div class="w-1 h-8 bg-slate-700 relative"></div>
+                    <div class="h-0.5 bg-slate-700 w-4/5 max-w-4xl mb-4"></div>
+
+                    <!-- Dynamic Connected Child Subnodes Container Grid -->
+                    <div id="chart-nodes-grid" class="flex flex-wrap justify-center gap-6 items-start w-full">
+                        <!-- Instantiated Dynamically via JavaScript state controller -->
+                    </div>
+                </div>
+
+                <!-- REGIONAL OFFICE LOCATION SELECTION BLOCK PANEL (Entity-led Only) -->
+                <div id="location-decision-panel" class="hidden border border-slate-200 rounded-xl p-5 bg-slate-50/50 space-y-4">
+                    <div class="flex items-center space-x-2 text-indigo-900 font-bold">
+                        <i class="fa-solid fa-map-location-dot"></i>
+                        <h3>Visioning Workshop Carried-Forward Location Decision Matrix</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse bg-white rounded-lg overflow-hidden shadow-xs border border-slate-200 text-sm">
+                            <thead class="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
+                                <tr>
+                                    <th class="p-3">Candidate City</th>
+                                    <th class="p-3">Fit Score</th>
+                                    <th class="p-3">Status Action</th>
+                                    <th class="p-3">Strategic Rationale Reason</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-slate-600">
+                                <tr class="bg-emerald-50/40">
+                                    <td class="p-3 font-semibold text-slate-900">Chennai</td>
+                                    <td class="p-3">88% - 94%</td>
+                                    <td class="p-3">
+                                        <span class="inline-flex px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800">SELECTED</span>
+                                    </td>
+                                    <td class="p-3 text-xs leading-relaxed">Strongest alignment on domain ecosystem (maritime / IT services), cost efficiency, and scalability, with a mature enterprise delivery track record. Only minor gap in niche AI research talent depth compared to Bengaluru.</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-semibold text-slate-900">Bengaluru</td>
+                                    <td class="p-3">85% - 91%</td>
+                                    <td class="p-3"><span class="text-xs text-slate-400 font-medium">Not Selected</span></td>
+                                    <td class="p-3 text-xs">Excellent AI/ML talent density and product engineering culture, but higher salary expectations, higher cost of living, and higher attrition risk weighed against it on Cost & Operational Efficiency.</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-semibold text-slate-900">Hyderabad</td>
+                                    <td class="p-3">80% - 88%</td>
+                                    <td class="p-3"><span class="text-xs text-slate-400 font-medium">Not Selected</span></td>
+                                    <td class="p-3 text-xs">Strong IT services base and reasonable cost, but domain/industry ecosystem for this client was only moderate and mid-management talent depth varied.</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-semibold text-slate-900">Pune</td>
+                                    <td class="p-3">76% - 84%</td>
+                                    <td class="p-3"><span class="text-xs text-slate-400 font-medium">Not Selected</span></td>
+                                    <td class="p-3 text-xs">Good engineering talent and an established GCC culture at moderate cost, but limited domain-specific ecosystem and scalability constraints at senior levels.</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-semibold text-slate-900">Mumbai</td>
+                                    <td class="p-3">72% - 80%</td>
+                                    <td class="p-3"><span class="text-xs text-slate-400 font-medium">Not Selected</span></td>
+                                    <td class="p-3 text-xs">Strong financial services presence and good EMEA time-zone overlap, but high cost and heavy talent competition from the BFSI sector reduced overall fit.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCREEN 3: GOVERNANCE & COMMUNICATION MATRIX -->
+            <div id="tab-governance-comms" class="tab-content space-y-6">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Governance Forums & Operational Communication Architecture</h2>
+                        <p class="text-sm text-slate-500">Configure delivery review cadences, standard agendas, and explicit collaboration platform mapping.</p>
+                    </div>
+                </div>
+
+                <!-- Expandable Accordion Headers by Cadence Frequencies -->
+                <div class="space-y-3">
+                    <div class="border border-slate-200 rounded-lg overflow-hidden">
+                        <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 font-semibold text-sm flex justify-between items-center text-slate-700">
+                            <span>📅 Core Forums Matrix Grid</span>
+                        </div>
+                        <div class="p-4 overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead class="text-xs font-bold uppercase text-slate-400 tracking-wider border-b border-slate-200 pb-2">
+                                    <tr>
+                                        <th class="pb-3 pr-2">Cadence</th>
+                                        <th class="pb-3 pr-2">Forum Name</th>
+                                        <th class="pb-3 pr-2">Participants</th>
+                                        <th class="pb-3 pr-2">Topics Addressed</th>
+                                        <th class="pb-3">Tool Stack Mapping</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-slate-600 font-medium" id="governance-table-body">
+                                    <!-- Dynamic Rows Generated Based on Selection Specs -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COMMUNICATION SYSTEM TOOLING MATRIX SECTION -->
+                <div class="border border-slate-200 rounded-xl p-5 bg-white space-y-4 shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2 text-slate-900 font-bold text-base">
+                            <i class="fa-solid fa-layer-group text-indigo-600"></i>
+                            <h3>Mandatory Platform Infrastructure Tooling Stack Mapping</h3>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="tooling-matrix-grid">
+                        <!-- Populated dynamic list -->
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="checkbox" id="tooling-confirmed-check" onchange="toggleToolingConfirmation()" class="consultant-action h-4 w-4 rounded-sm border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span class="text-xs text-slate-600 font-medium">I confirm that client functional leaders have explicitly validated this software stack.</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCREEN 4: BLUEPRINT COMPILE & SIGN-OFF GATEWAY -->
+            <div id="tab-blueprint-signoff" class="tab-content space-y-6">
+                <div class="border-b border-slate-100 pb-4">
+                    <h2 class="text-xl font-bold text-slate-900">Compile GCC Operating Model Blueprint</h2>
+                    <p class="text-sm text-slate-500">Consolidate inputs from previous tabs to compile the final approved strategic documentation asset.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- READ ONLY INTEGRATION GATEWAY AUDIT STATUS CHECKLIST PANEL -->
+                    <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-4">
+                        <h3 class="text-xs font-bold tracking-wider uppercase text-slate-400">Pre-requisite Status Checks</h3>
+                        
+                        <div class="space-y-3">
+                            <div class="flex items-start justify-between bg-white p-3 rounded-lg border border-slate-200">
+                                <div>
+                                    <h4 class="text-sm font-semibold text-slate-900">1. Teams Framework</h4>
+                                    <p class="text-xs text-slate-500" id="status-desc-teams">Checking allocations...</p>
+                                </div>
+                                <span id="status-badge-teams" class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Ready</span>
+                            </div>
+
+                            <div class="flex items-start justify-between bg-white p-3 rounded-lg border border-slate-200">
+                                <div>
+                                    <h4 class="text-sm font-semibold text-slate-900">2. Org Reporting Structure</h4>
+                                    <p class="text-xs text-slate-500" id="status-desc-chart">Checking mapping nodes...</p>
+                                </div>
+                                <span id="status-badge-chart" class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Ready</span>
+                            </div>
+
+                            <div class="flex items-start justify-between bg-white p-3 rounded-lg border border-slate-200">
+                                <div>
+                                    <h4 class="text-sm font-semibold text-slate-900">3. Governance & Tooling</h4>
+                                    <p class="text-xs text-slate-500" id="status-desc-gov">Checking client sign-off flag...</p>
+                                </div>
+                                <span id="status-badge-gov" class="text-xs font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded">Incomplete</span>
+                            </div>
+                        </div>
+
+                        <!-- STAGE ACTIONS WORKFLOW CONTEXT DRIVEN CONTROLS -->
+                        <div class="pt-2">
+                            <button id="btn-compile-blueprint" onclick="compileBlueprint()" class="w-full text-center px-4 py-2.5 font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-xs transition-colors cursor-not-allowed opacity-50" disabled>
+                                <i class="fa-solid fa-arrows-spin mr-2"></i>Compile Blueprint PDF
+                            </button>
+                            <button id="btn-send-approval" onclick="sendForApproval()" class="hidden w-full text-center px-4 py-2.5 font-bold text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-xs transition-colors">
+                                <i class="fa-solid fa-paper-plane mr-2"></i>Send Blueprint to CEO
+                            </button>
+                            
+                            <!-- CEO Specific Actions Core Containers Visible dynamically -->
+                            <div id="ceo-actions-block" class="hidden p-4 bg-amber-50 border border-amber-200 rounded-lg space-y-3 text-center">
+                                <p class="text-xs font-semibold text-amber-900">🛡️ Executive Action Required from Client Sponsor:</p>
+                                <div class="flex gap-2 justify-center">
+                                    <button onclick="approveBlueprintByCEO()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-md shadow-xs">Approve & Sign-off Blueprint</button>
+                                    <button onclick="alert('Blueprint rejected. Feedback logged for revision.')" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-md shadow-xs">Request Edits</button>
+                                </div>
+                            </div>
+
+                            <button id="btn-issue-signoff" onclick="issueStageSignoff()" class="hidden w-full text-center px-4 py-2.5 font-bold text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-xs transition-colors">
+                                <i class="fa-solid fa-stamp mr-2"></i>Issue Final Stage Sign-Off
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- PREVIEW DISPLAY INLINE DOCUMENTATION BLOCKS -->
+                    <div class="lg:col-span-2 border border-slate-200 rounded-xl p-6 bg-slate-100 shadow-inner flex flex-col min-h-[400px]">
+                        <p class="text-xs font-bold text-slate-400 tracking-wider uppercase mb-3">Live Artifact Preview Pane</p>
+                        
+                        <div id="blueprint-placeholder" class="flex-1 flex flex-col items-center justify-center text-center p-8 bg-white border-2 border-dashed border-slate-200 rounded-lg">
+                            <i class="fa-solid fa-file-invoice text-4xl text-slate-300 mb-3"></i>
+                            <h4 class="text-slate-700 font-semibold text-sm">Blueprint Document Not Generated Yet</h4>
+                            <p class="text-slate-400 text-xs max-w-xs mt-1">Resolve outstanding tasks and compile the dataset using the configuration action panel to review outputs.</p>
+                        </div>
+
+                        <!-- LIVE AUTO GENERATED PREVIEW DOCUMENT DOM PRINT -->
+                        <div id="blueprint-compiled-doc" class="hidden flex-1 bg-white p-6 shadow-xs border border-slate-300 rounded-lg text-slate-800 text-xs font-mono space-y-4 max-h-[500px] overflow-y-auto">
+                            <div class="text-center border-b border-slate-200 pb-4">
+                                <h2 class="text-sm font-bold uppercase tracking-widest text-slate-900">DEWDROP ADVISORY INC. BLUEPRINT OUTPUT</h2>
+                                <p class="text-[10px] text-slate-500">STAGE 8 - DESIGN COMPENDIUM FOOTPRINT FOR INDIA</p>
+                            </div>
+                            <div>
+                                <p class="font-bold text-indigo-700">1. ALIGNED STRUCTURAL TARGET TEAMS FRAMEWORK</p>
+                                <div id="preview-teams-dump" class="mt-2 space-y-1 text-slate-600"></div>
+                            </div>
+                            <div>
+                                <p class="font-bold text-indigo-700">2. REGIONAL OFFICE DESIGNATION DECISION METRIC</p>
+                                <p id="preview-location-dump" class="mt-1 text-slate-600"></p>
+                            </div>
+                            <div>
+                                <p class="font-bold text-indigo-700">3. RUNTIME OPERATIONAL GOVERNANCE PROTOCOLS</p>
+                                <div id="preview-gov-dump" class="mt-2 space-y-1 text-slate-600"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- DYNAMIC POPUP MODAL FOR ADDING NEW TEAMS ON SCREEN 1 -->
+    <div id="add-team-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-bold text-slate-900">Configure Custom Team Scope</h3>
+                <button onclick="closeAddTeamModal()" class="text-slate-400 hover:text-slate-600 text-sm"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="add-team-form" onsubmit="saveCustomTeam(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Functional Team Name</label>
+                    <input type="text" id="modal-team-name" required class="w-full border border-slate-300 p-2 rounded-md focus:ring-1 focus:ring-indigo-500 focus:outline-hidden text-sm">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Primary Scope Function Summary</label>
+                    <textarea id="modal-team-function" required rows="2" class="w-full border border-slate-300 p-2 rounded-md focus:ring-1 focus:ring-indigo-500 focus:outline-hidden text-sm"></textarea>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Nested Key Deliverable Roles (comma separated)</label>
+                    <input type="text" id="modal-team-roles" placeholder="Lead, Senior, Analyst" required class="w-full border border-slate-300 p-2 rounded-md focus:ring-1 focus:ring-indigo-500 focus:outline-hidden text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Geographic Footprint</label>
+                        <select id="modal-team-geo" class="w-full border border-slate-300 p-2 rounded-md text-sm">
+                            <option value="India-Based">India-Based</option>
+                            <option value="Global">Global</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Global Core Reporter Line</label>
+                        <input type="text" id="modal-team-reports" placeholder="CTO / COO" required class="w-full border border-slate-300 p-2 rounded-md text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Core Metrics & Key Outputs</label>
+                    <input type="text" id="modal-team-outputs" placeholder="Production grade code, UI flows" required class="w-full border border-slate-300 p-2 rounded-md text-sm">
+                </div>
+                <div class="pt-2 flex justify-end space-x-2 border-t border-slate-100">
+                    <button type="button" onclick="closeAddTeamModal()" class="px-4 py-2 border border-slate-300 rounded-md font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md font-semibold shadow-xs">Save Functional Node</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CORE DATA MODEL ENGINE LAYER (JAVASCRIPT RUNTIME PROTOTYPE) -->
+    <script>
+        // Global Datastores sourced directly from Section 8.4, 8.5 & 8.6
+        let appState = {
+            currentRole: 'consultant',
+            engagementType: 'managed_bot',
+            toolingConfirmed: false,
+            blueprintStatus: 'In Progress', // In Progress -> Compiled -> Sent -> Approved -> Complete
+            
+            // Core standard data tables mapping to Section 8.4 references
+            teams: [],
+            toolingStack: {},
+            governanceForums: []
+        };
+
+        const standardDataTemplates = {
+            managed_bot: {
+                teams: [
+                    { id: 't1', name: 'AI / Data Engineering', function: 'AI/ML model development and experimentation. Data pipelines & optimization.', roles: ['AI Engineer', 'ML Engineer', 'Data Engineer'], geo: 'India-Based', reports: 'CTO', outputs: 'Production-grade explainable AI outputs', reportingType: 'Type A' },
+                    { id: 't2', name: 'Software Engineering', function: 'Core platform and product development. Backend services, APIs, and frontend apps.', roles: ['Backend Engineer', 'Frontend Engineer', 'Platform Engineer'], geo: 'India-Based', reports: 'CTO', outputs: 'Scalable cloud infrastructure & dashboard platforms', reportingType: 'Type A' },
+                    { id: 't3', name: 'Maritime / Domain SME', function: 'Deep domain operations and engineering expertise. Validates AI model predictions.', roles: ['Domain SME', 'Vessel Ops Analyst'], geo: 'India-Based', reports: 'Domain Validation Lead', outputs: 'Validated engineering runbooks & operational analytics', reportingType: 'Type A' },
+                    { id: 't4', name: 'Design & User Experience', function: 'UX/UI design for AI-driven systems. User workflow mapping and enablement.', roles: ['UX Designer', 'UI Designer'], geo: 'India-Based', reports: 'COO', outputs: 'High fidelity interface blueprints & journey flows', reportingType: 'Type A' },
+                    { id: 't5', name: 'People & Operations', function: 'Capability-led hiring, onboarding, workforce planning and statutory tracking.', roles: ['HR Business Partner', 'TA Lead'], geo: 'India-Based', reports: 'COO', outputs: 'Talent velocity scaling metrics & engagement strategies', reportingType: 'Type B' }
+                ],
+                tooling: {
+                    'Sprint & Delivery Management': 'Zoho Sprints',
+                    'Documentation & Knowledge': 'Zoho Writer, Microsoft SharePoint',
+                    'Day-to-Day Communication': 'Zoho Cliq, Zoho Meet',
+                    'Domain Knowledge Base': 'Shared document library in Zoho Writer',
+                    'HR & Workforce Systems': 'Zoho People or equivalent'
+                },
+                forums: [
+                    { cadence: 'Daily', forum: 'Daily Standup', participants: 'Functional Team + Team Lead', topic: 'Sprint progress, blockers, day\'s priorities', tool: 'Zoho Sprints' },
+                    { cadence: 'Weekly', forum: 'Weekly Delivery Review', participants: 'Delivery Manager + Team Leads', topic: 'Sprint velocity, quality checks, risk flags', tool: 'Zoho Sprints / Jira' },
+                    { cadence: 'Weekly', forum: 'Weekly Leadership Pulse Check', participants: 'CEO/COO/CTO or India Site Head', topic: 'Top-line status, blockers needing executive attention', tool: 'Video call' },
+                    { cadence: 'Monthly', forum: 'Product, AI & Delivery Governance', participants: 'CTO/Delivery Head, AI Leadership, Domain SMEs', topic: 'Delivery quality, AI validation, roadmap progress', tool: 'Video call / Confluence' }
+                ]
+            },
+            entity_led: {
+                teams: [
+                    { id: 'e1', name: 'Delivery / Atlassian COE', function: 'Atlassian DC-to-Cloud migrations, enhancements, custom solutions and DevOps.', roles: ['Migration Consultant', 'Solutions Engineer', 'DevOps Lead'], geo: 'India-Based', reports: 'Head / EMEA MD', outputs: 'Cloud environments & COE governance frameworks', reportingType: 'Type B' },
+                    { id: 'e2', name: 'Finance Operations', function: 'Accounts receivable billing, invoicing, collections tracking and controls.', roles: ['AR Analyst', 'AP Analyst', 'Finance Manager'], geo: 'India-Based', reports: 'CFO/India Site Head', outputs: 'Cash flow statements & gross margin per resource metrics', reportingType: 'Type B' },
+                    { id: 'e3', name: 'HR Operations & TA', function: 'Payroll, statutory compliance benefits, lateral hiring execution & planning.', roles: ['HR Operations Lead', 'TA Specialist'], geo: 'India-Based', reports: 'COO/India Site Head', outputs: 'Statutory audit clearance logs & recruitment matrices', reportingType: 'Type B' },
+                    { id: 'e4', name: 'Learning & Development', function: 'Certification-led capability building (Atlassian, DevOps, Azure) and scaling.', roles: ['L&D Lead', 'Certification Coordinator'], geo: 'India-Based', reports: 'EMEA MD / India Site Head', outputs: 'Upskilling tracking and continuous learning matrices', reportingType: 'Type B' },
+                    { id: 'e5', name: 'Licensing Operations', function: 'Atlassian licensing management, renewals, audits, and compliance matrices.', roles: ['Licensing Analyst', 'Partner Coordinator'], geo: 'India-Based', reports: 'Delivery Head', outputs: 'Audit readiness validation matrices', reportingType: 'Type B' }
+                ],
+                tooling: {
+                    'Sprint & Delivery Management': 'Jira Software, Jira Service Management',
+                    'Documentation & Knowledge': 'Confluence, Microsoft SharePoint',
+                    'Day-to-Day Communication': 'Slack, Microsoft Teams',
+                    'Domain Knowledge Base': 'Confluence knowledge base',
+                    'HR & Workforce Systems': 'HRMS aligned to India statutory requirements',
+                    'Financial Tracking Workflow': 'Finance tool aligned to AR/AP'
+                },
+                forums: [
+                    { cadence: 'Daily', forum: 'Daily Standup', participants: 'Functional Team + Team Lead', topic: 'Sprint progress, blockers, day\'s priorities', tool: 'Jira Software' },
+                    { cadence: 'Bi-weekly', forum: 'Operational Governance Forum', participants: 'COO/India Site Head, HR Lead, Finance Lead', topic: 'Hiring progress, compliance, financial tracking', tool: 'Video call + Tracker' },
+                    { cadence: 'Monthly', forum: 'Financial & Utilisation Review', participants: 'CFO/Finance Lead, India Site Head', topic: 'Utilisation rate, cost per hire, budget variance', tool: 'Finance Tracking Tool' },
+                    { cadence: 'Quarterly', forum: 'Strategic Governance / EBR', participants: 'CEO, CTO/Delivery Head, COO/EMEA MD', topic: 'GCC performance review, ROI, investment decisions', text: 'Zoom / Meet' }
+                ]
+            }
+        };
+
+        // Initialize state engine configurations on load
+        function initializeWorkflowState() {
+            const template = standardDataTemplates[appState.engagementType];
+            appState.teams = JSON.parse(JSON.stringify(template.teams));
+            appState.toolingStack = JSON.parse(JSON.stringify(template.tooling));
+            appState.governanceForums = JSON.parse(JSON.stringify(template.forums));
+            
+            renderTeamsGrid();
+            renderChartCanvas();
+            renderGovernanceSection();
+            updateQualityChecklists();
+        }
+
+        function setEngagementType(type) {
+            if(appState.blueprintStatus === 'Complete') return;
+            appState.engagementType = type;
+            
+            // Adjust CSS active class visuals on header
+            document.getElementById('btn-bot').className = type === 'managed_bot' ? "px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-white text-indigo-700 shadow-xs" : "px-3 py-1.5 text-xs font-semibold rounded-md transition-all text-slate-600 hover:text-slate-900";
+            document.getElementById('btn-entity').className = type === 'entity_led' ? "px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-white text-indigo-700 shadow-xs" : "px-3 py-1.5 text-xs font-semibold rounded-md transition-all text-slate-600 hover:text-slate-900";
+            
+            document.getElementById('chart-root-title').innerText = type === 'managed_bot' ? "India GCC Hub (Managed BOT)" : "India GCC Subsidiary (Entity-led)";
+            
+            // Toggle Section 8.5 location panel based on context logic rules
+            const locPanel = document.getElementById('location-decision-panel');
+            if (type === 'entity_led') locPanel.classList.remove('hidden');
+            else locPanel.classList.add('hidden');
+
+            initializeWorkflowState();
+        }
+
+        // NAVIGATION SWITCHER CONTROLLER ROUTINES
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('bg-indigo-50', 'text-indigo-700');
+                el.classList.add('text-slate-600');
+            });
+
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            document.getElementById(`nav-${tabId}`).classList.add('bg-indigo-50', 'text-indigo-700');
+        }
+
+        // ROLE SWITCH EXECUTION INTERFACE SECURITY DEMO LAYER
+        function switchRole(role) {
+            appState.currentRole = role;
+            const banner = document.getElementById('role-alert-banner');
+            
+            if(role === 'consultant') {
+                banner.className = "mt-4 p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-start space-x-2.5";
+                banner.innerHTML = `<i class="fa-solid fa-circle-info text-blue-600 mt-0.5 text-sm"></i><p class="text-xs text-blue-800 leading-relaxed">You are in <strong>Consultant View</strong>. You can modify configurations, change templates, and configure matrices.</p>`;
+                document.querySelectorAll('.consultant-action').forEach(el => el.removeAttribute('disabled'));
+                document.getElementById('ceo-actions-block').classList.add('hidden');
+            } else {
+                banner.className = "mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start space-x-2.5";
+                banner.innerHTML = `<i class="fa-solid fa-user-shield text-amber-600 mt-0.5 text-sm"></i><p class="text-xs text-amber-800 leading-relaxed">You are in <strong>Client CEO View</strong>. Read-only permissions enforced. Focus on reviewing compiled blueprints and issuing approvals.</p>`;
+                document.querySelectorAll('.consultant-action').forEach(el => el.setAttribute('disabled', 'true'));
+                
+                if (appState.blueprintStatus === 'Sent') {
+                    document.getElementById('ceo-actions-block').classList.remove('hidden');
+                }
+            }
+            updateQualityChecklists();
+        }
+
+        // SCREEN 1 RENDERING LOGIC: TEAMS & ROLES REGISTER
+        function renderTeamsGrid() {
+            const container = document.getElementById('teams-grid');
+            container.innerHTML = '';
+
+            appState.teams.forEach((team) => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-4 border border-slate-200 rounded-xl shadow-xs space-y-3 hover:border-indigo-200 transition-all relative group";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 uppercase tracking-wider mb-1">${team.geo}</span>
+                            <h3 class="font-bold text-slate-900 text-sm">${team.name}</h3>
+                        </div>
+                        <span class="text-xs text-emerald-600 bg-emerald-50 h-5 w-5 rounded-full flex items-center justify-center border border-emerald-200"><i class="fa-solid fa-check text-[10px]"></i></span>
+                    </div>
+                    <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${team.function}</p>
+                    <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-1">
+                        ${team.roles.map(r => `<span class="bg-slate-100 text-slate-600 text-[10px] font-medium px-2 py-0.5 rounded-sm">${r}</span>`).join('')}
+                    </div>
+                    <div class="bg-slate-50 p-2.5 rounded-lg text-[11px] border border-slate-100 hidden group-hover:block transition-all">
+                        <p class="font-bold text-slate-700 mb-0.5">Key Outputs:</p>
+                        <p class="text-slate-500">${team.outputs}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // SCREEN 2 RENDERING LOGIC: INTERACTIVE ORG CHART CANVAS 
+        function renderChartCanvas() {
+            const grid = document.getElementById('chart-nodes-grid');
+            grid.innerHTML = '';
+
+            appState.teams.forEach(team => {
+                const node = document.createElement('div');
+                node.className = "bg-white border border-slate-200 rounded-xl p-4 shadow-sm w-56 flex flex-col items-center node-line text-center";
+                node.innerHTML = `
+                    <h4 class="text-xs font-bold text-slate-900 truncate w-full">${team.name}</h4>
+                    <p class="text-[10px] text-slate-400 mt-0.5">Reports to: ${team.reports}</p>
+                    
+                    <!-- Reporting Type Dropdown Switcher directly updating active state -->
+                    <div class="mt-3 pt-2 border-t border-slate-100 w-full">
+                        <label class="block text-[9px] font-bold text-slate-400 uppercase mb-1">Reporting Structure</label>
+                        <select onchange="updateReportingType('${team.id}', this.value)" class="consultant-action w-full bg-slate-50 text-[11px] font-semibold text-slate-700 rounded-sm p-1 border border-slate-200 focus:outline-hidden text-center cursor-pointer">
+                            <option value="Type A" ${team.reportingType === 'Type A' ? 'selected' : ''}>Type A - Global HQ Lead</option>
+                            <option value="Type B" ${team.reportingType === 'Type B' ? 'selected' : ''}>Type B - India Lead</option>
+                        </select>
+                    </div>
+
+                    <div class="mt-2 text-[9px] text-slate-500 italic bg-slate-50 p-1.5 rounded border border-slate-100 leading-snug">
+                        ${team.reportingType === 'Type A' 
+                            ? 'Faster execution setup, tight HQ alignment strategy.' 
+                            : 'Standalone local accountability & localized execution velocity.'}
+                    </div>
+                `;
+                grid.appendChild(node);
+            });
+            
+            // Re-apply disabled properties if role swapped
+            if(appState.currentRole === 'ceo') {
+                document.querySelectorAll('.consultant-action').forEach(el => el.setAttribute('disabled', 'true'));
+            }
+        }
+
+        function updateReportingType(teamId, val) {
+            const target = appState.teams.find(t => t.id === teamId);
+            if(target) target.reportingType = val;
+            renderChartCanvas();
+            updateQualityChecklists();
+        }
+
+        // SCREEN 3 RENDERING LOGIC: GOVERNANCE MATRIX & TOOLING ARCHITECTURE
+        function renderGovernanceSection() {
+            const tableBody = document.getElementById('governance-table-body');
+            tableBody.innerHTML = '';
+
+            appState.governanceForums.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-3 font-bold text-slate-900"><span class="bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-[10px] font-medium">${row.cadence}</span></td>
+                    <td class="p-3 text-slate-800 font-semibold">${row.forum}</td>
+                    <td class="p-3 text-xs text-slate-500">${row.participants}</td>
+                    <td class="p-3 text-xs text-slate-500 leading-relaxed">${row.topic}</td>
+                    <td class="p-3"><span class="inline-flex bg-indigo-50 border border-indigo-100 text-indigo-700 px-2 py-0.5 rounded text-xs font-mono">${row.tool}</span></td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // Standard Matrix Tool Mapping Blocks Sourced via Section 8.6
+            const grid = document.getElementById('tooling-matrix-grid');
+            grid.innerHTML = '';
+            for (const [category, toolName] of Object.entries(appState.toolingStack)) {
+                const item = document.createElement('div');
+                item.className = "flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs";
+                item.innerHTML = `
+                    <span class="font-semibold text-slate-700">${category}</span>
+                    <select class="consultant-action bg-white border border-slate-300 rounded p-1 text-slate-600 font-mono text-[11px]">
+                        <option value="default">${toolName}</option>
+                        <option value="custom">Custom Tool Alternative</option>
+                    </select>
+                `;
+                grid.appendChild(item);
+            }
+        }
+
+        function toggleToolingConfirmation() {
+            appState.toolingConfirmed = document.getElementById('tooling-confirmed-check').checked;
+            updateQualityChecklists();
+        }
+
+        // COMPONENT MODAL WINDOW TRIGGERS
+        function openAddTeamModal() {
+            if(appState.currentRole === 'ceo') return;
+            document.getElementById('add-team-modal').classList.remove('hidden');
+        }
+
+        function closeAddTeamModal() {
+            document.getElementById('add-team-modal').classList.add('hidden');
+            document.getElementById('add-team-form').reset();
+        }
+
+        function saveCustomTeam(e) {
+            e.preventDefault();
+            const newTeam = {
+                id: 'custom_' + Date.now(),
+                name: document.getElementById('modal-team-name').value,
+                function: document.getElementById('modal-team-function').value,
+                roles: document.getElementById('modal-team-roles').value.split(','),
+                geo: document.getElementById('modal-team-geo').value,
+                reports: document.getElementById('modal-team-reports').value,
+                outputs: document.getElementById('modal-team-outputs').value,
+                reportingType: 'Type A'
+            };
+            appState.teams.push(newTeam);
+            closeAddTeamModal();
+            renderTeamsGrid();
+            renderChartCanvas();
+            updateQualityChecklists();
+        }
+
+        // SCREEN 4 OPERATIONS ENGINE LAYER: QUALITY CONTROL METRIC CHECKS & PROGRESSION RULES
+        function updateQualityChecklists() {
+            // Check Tab 1 Status
+            const teamsValid = appState.teams.length > 0;
+            document.getElementById('status-desc-teams').innerText = `${appState.teams.length} functions design mapped.`;
+            document.getElementById('chk-teams-roles').className = teamsValid ? "fa-solid fa-circle-check text-emerald-500" : "fa-solid fa-circle-check text-slate-300";
+            
+            // Check Tab 2 Status
+            document.getElementById('status-desc-chart').innerText = `Reporting trees fully designated.`;
+            document.getElementById('chk-model-chart').className = "fa-solid fa-circle-check text-emerald-500";
+
+            // Check Tab 3 Status
+            const govValid = appState.toolingConfirmed;
+            document.getElementById('status-desc-gov').innerText = govValid ? "Client confirmed tool-matrix." : "Awaiting validation confirmation check.";
+            document.getElementById('status-badge-gov').className = govValid ? "text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded" : "text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded";
+            document.getElementById('status-badge-gov').innerText = govValid ? "Ready" : "Pending Action Check";
+            document.getElementById('chk-governance-comms').className = govValid ? "fa-solid fa-circle-check text-emerald-500" : "fa-solid fa-circle-check text-slate-300";
+
+            // Conditional Action Triggers logic for flow progression per Section 8.7 & 8.8
+            const compilationReady = teamsValid && govValid;
+            const compileBtn = document.getElementById('btn-compile-blueprint');
+            
+            if (appState.blueprintStatus === 'In Progress') {
+                if (compilationReady) {
+                    compileBtn.removeAttribute('disabled');
+                    compileBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                } else {
+                    compileBtn.setAttribute('disabled', 'true');
+                    compileBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+            }
+        }
+
+        function compileBlueprint() {
+            appState.blueprintStatus = 'Compiled';
+            document.getElementById('btn-compile-blueprint').classList.add('hidden');
+            
+            // Hide placeholder and reveal text compendium document mapping live
+            document.getElementById('blueprint-placeholder').classList.add('hidden');
+            document.getElementById('blueprint-compiled-doc').classList.remove('hidden');
+
+            // Inject current data strings into text print representation view
+            document.getElementById('preview-teams-dump').innerHTML = appState.teams.map(t => `• [${t.reportingType}] ${t.name} (Outputs: ${t.outputs})`).join('<br>');
+            document.getElementById('preview-location-dump').innerText = appState.engagementType === 'entity_led' ? 'Chennai Hub Facility confirmed via Section 8.5 mapping rules (Fit score: 88%-94%).' : 'Managed BOT framework - Operational parent environment hosting structures apply.';
+            document.getElementById('preview-gov-dump').innerHTML = appState.governanceForums.map(f => `• ${f.forum} (${f.cadence}) using ${f.tool}`).join('<br>');
+
+            // Reveal send workflow button controls
+            if (appState.currentRole === 'consultant') {
+                document.getElementById('btn-send-approval').classList.remove('hidden');
+            }
+        }
+
+        function sendForApproval() {
+            appState.blueprintStatus = 'Sent';
+            document.getElementById('btn-send-approval').classList.add('hidden');
+            
+            // Set workflow notification context
+            const badge = document.getElementById('global-status-badge');
+            badge.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800";
+            badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-blue-500 mr-1.5"></span>Awaiting Executive Client Sign-off`;
+
+            alert("Operating Blueprint sent securely via Dewdrop pipeline to Client CEO. Switch simulator profiles at top to action approval.");
+        }
+
+        function approveBlueprintByCEO() {
+            appState.blueprintStatus = 'Approved';
+            document.getElementById('ceo-actions-block').classList.add('hidden');
+
+            const badge = document.getElementById('global-status-badge');
+            badge.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800";
+            badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-emerald-500 mr-1.5"></span>Approved by Client Sponsor`;
+
+            alert("Sponsor credentials validated. Blueprint signed off. System notification delivered to 6S Consulting Advisory Lead to issue formal closure.");
+            
+            // Auto switch role back to display final stage action close workflow button
+            switchRole('consultant');
+            document.getElementById('role-select').value = 'consultant';
+            document.getElementById('btn-issue-signoff').classList.remove('hidden');
+        }
+
+        function issueStageSignoff() {
+            appState.blueprintStatus = 'Complete';
+            document.getElementById('btn-issue-signoff').classList.add('hidden');
+
+            const badge = document.getElementById('global-status-badge');
+            badge.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-900 text-white animate-pulse";
+            badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400 mr-1.5"></i>Stage 8 Complete & Closed`;
+
+            alert("Dewdrop Engagement Complete. Stage 8 Operating Model is finalized, and the India GCC blueprint has been published to production registries.");
+        }
+
+        // Runtime Boot initialization execution sequence
+        initializeWorkflowState();
+    </script>
+</body>
+</html>
